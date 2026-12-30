@@ -1,0 +1,207 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		BC0000000000000000000001 = {isa = PBXFileSystemSynchronizedRootGroup; path = ShaoBingTests; sourceTree = "<group>"; };
+		BC0000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = ShaoBingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC0000000000000000000003 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		BC0000000000000000000004 = {isa = PBXTargetDependency; target = AC0000000000000000000005; };
+		BC0000000000000000000005 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC0000000000000000000006;
+			buildPhases = (BC0000000000000000000003,);
+			buildRules = ();
+			dependencies = (BC0000000000000000000004,);
+			fileSystemSynchronizedGroups = (BC0000000000000000000001,);
+			name = ShaoBingTests;
+			productName = ShaoBingTests;
+			productReference = BC0000000000000000000002;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BC0000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (BC0000000000000000000007, BC0000000000000000000008,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		BC0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShaoBing.app/ShaoBing"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.local.shaobing.reader.tests; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		BC0000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShaoBing.app/ShaoBing"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.local.shaobing.reader.tests; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+
+/* Begin PBXFileReference section */
+		AC0000000000000000000007 /* ShaoBing.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = ShaoBing.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC0000000000000000000010 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AC0000000000000000000006 /* ShaoBing */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ShaoBing;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AC000000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AC0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				AC0000000000000000000006 /* ShaoBing */,
+				BC0000000000000000000001,
+				AC0000000000000000000010 /* App.xcconfig */,
+				AC0000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AC0000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AC0000000000000000000007 /* ShaoBing.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AC0000000000000000000005 /* ShaoBing */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC0000000000000000000008 /* Build configuration list for PBXNativeTarget "ShaoBing" */;
+			buildPhases = (
+				AC0000000000000000000009 /* Sources */,
+				AC000000000000000000000A /* Frameworks */,
+				AC000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AC0000000000000000000006 /* ShaoBing */,
+			);
+			name = ShaoBing;
+			productName = ShaoBing;
+			productReference = AC0000000000000000000007 /* ShaoBing.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AC0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2630;
+			};
+			buildConfigurationList = AC0000000000000000000002 /* Build configuration list for PBXProject "ShaoBing" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				Base,
+				en,
+			);
+			mainGroup = AC0000000000000000000003;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AC0000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AC0000000000000000000005 /* ShaoBing */,
+				BC0000000000000000000005,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AC000000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AC0000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AC000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AC000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AC000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000010 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		AC000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000010 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AC0000000000000000000002 /* Build configuration list for PBXProject "ShaoBing" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC000000000000000000000C /* Debug */,
+				AC000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC0000000000000000000008 /* Build configuration list for PBXNativeTarget "ShaoBing" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC000000000000000000000E /* Debug */,
+				AC000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AC0000000000000000000001 /* Project object */;
+}
