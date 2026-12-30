@@ -2,6 +2,8 @@
 
 [烧饼社区 (linux.sb)](https://linux.sb/) 的非官方原生 iOS 客户端，主打轻量、省电、低发热与流畅体验。
 
+![烧饼社区 iOS 客户端预览](assets/preview.png)
+
 ## 特性
 
 - **纯原生、零第三方运行时依赖**：基于 Swift 5、SwiftUI、UIKit 与系统 `libxml2` 构建，`Release` 未签名 IPA 约 4.6 MB。
