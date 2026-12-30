@@ -120,12 +120,16 @@ final class NotificationTests: XCTestCase {
     }
 
     func testReplyAnchorMustMatchARealFloor() {
-        let html = Data(#"<ul class="topic-post-list"><li id="replyid123" data-floor="42"></li><li id="replyid456"><a class="post-floor">#43</a></li></ul>"#.utf8)
+        let html = Data(#"<ul class="topic-post-list"><li id="replyid123" data-floor="42"></li><li id="replyid456"><a class="post-floor">#43</a></li><li id="post-789" data-floor="44"></li><li id="comment-790" data-reply-id="790" data-floor="45"></li></ul>"#.utf8)
         XCTAssertEqual(NotificationTarget.replyFloor(in: html, replyID: 123), 42)
         XCTAssertEqual(NotificationTarget.replyFloor(in: html, replyID: 456), 43)
+        XCTAssertEqual(NotificationTarget.replyFloor(in: html, replyID: 789), 44)
+        XCTAssertEqual(NotificationTarget.replyFloor(in: html, replyID: 790), 45)
         XCTAssertNil(NotificationTarget.replyFloor(in: html, replyID: 42))
         let shared = record("回复", "/topic/3?p=2&floor=58#replyid1234")
         XCTAssertEqual(NotificationTarget(record: shared, userID: 7), .topic(id: 3, floor: 58))
+        let postAnchor = record("提及", "/topic/3?p=2#post-1234")
+        XCTAssertEqual(NotificationTarget(record: postAnchor, userID: 7), .reply(topic: 3, id: 1234, page: 2))
     }
 
     func testMalformedTargetDoesNotOpenAnUnrelatedTopicOrChat() {

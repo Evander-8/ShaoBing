@@ -7,6 +7,7 @@ struct NativeReplySheet: View {
     var forumID: Int = 1
     var replyTarget: TopicReply? = nil
     var onPosted: () -> Void
+    var onNotice: ((String) -> Void)? = nil
 
     @Environment(Reader.self) private var reader
     @Environment(\.dismiss) private var dismiss
@@ -162,6 +163,9 @@ struct NativeReplySheet: View {
         if res.0 {
             draft.submitted()
             onPosted()
+            if !res.1.isEmpty && res.1 != "回复已发布" {
+                onNotice?(res.1)
+            }
             dismiss()
         } else {
             statusBanner = (res.1, true)

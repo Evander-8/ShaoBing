@@ -137,10 +137,10 @@ enum NotificationTarget: Hashable, Codable {
         if let value = match(anchor, pattern: #"^(?:floor[-_]?)?\d+$"#) {
             guard floor == nil || floor == value else { return nil }
             floor = value
-        } else if let value = match(anchor, pattern: #"^reply(?:id)?[-_]?\d+$"#) {
+        } else if let value = match(anchor, pattern: #"^(?:reply(?:id)?|post)[-_]?\d+$"#) {
             guard value > 0, reply == nil || reply == value else { return nil }
             reply = value
-        } else if anchor.hasPrefix("reply") || anchor.hasPrefix("floor") {
+        } else if anchor.hasPrefix("reply") || anchor.hasPrefix("floor") || anchor.hasPrefix("post-") || anchor.hasPrefix("post_") {
             return nil
         }
         if let floor { return .topic(id: id, floor: floor) }
@@ -151,8 +151,14 @@ enum NotificationTarget: Hashable, Codable {
     static func replyFloor(in data: Data, replyID: Int) -> Int? {
         guard replyID > 0 else { return nil }
         var floor: Int?
+        let matchers = [
+            "@id='replyid\(replyID)'", "@id='replyid-\(replyID)'", "@id='replyid_\(replyID)'",
+            "@id='reply-\(replyID)'", "@id='reply_\(replyID)'", "@id='reply\(replyID)'",
+            "@id='post-\(replyID)'", "@id='post_\(replyID)'", "@id='post\(replyID)'",
+            "@data-reply-id='\(replyID)'", "@data-post-id='\(replyID)'"
+        ].joined(separator: " or ")
         NativeHTML.withXML(data) { _, text in
-            let row = "//ul[contains(@class,'topic-post-list')]/li[@id='replyid\(replyID)' or @id='replyid-\(replyID)' or @id='reply-\(replyID)' or @id='reply\(replyID)' or @id='reply_\(replyID)' or @id='replyid_\(replyID)']"
+            let row = "//ul[contains(@class,'topic-post-list')]/li[\(matchers)]"
             let number = Int(text("\(row)/@data-floor", nil)) ?? Int(text("\(row)//a[contains(@class,'post-floor')]", nil).filter(\.isNumber))
             if let number, number > 0, number <= Int32.max { floor = number }
         }

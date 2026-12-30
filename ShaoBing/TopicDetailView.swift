@@ -52,6 +52,7 @@ private struct TopicReaderView: View {
     @State private var showNavTitle = false
     @State private var viewerState: ImageViewerState?
     @State private var activeReply: ReplySheetContext?
+    @State private var pendingReplyNotice: String?
     @State private var showDonateSheet = false
     @State private var editingTopic = false
     @State private var editingReply: ReplyEditTarget?
@@ -87,12 +88,19 @@ private struct TopicReaderView: View {
                     }
                 }
             }
-            .sheet(item: $activeReply) { context in
+            .sheet(item: $activeReply, onDismiss: {
+                if let notice = pendingReplyNotice {
+                    pendingReplyNotice = nil
+                    reading.notice = notice
+                }
+            }) { context in
                 NativeReplySheet(topicID: post.id, topicTitle: detail?.title ?? post.title,
                                  topicAuthor: detail?.author ?? post.author, forumID: detail?.forumID ?? post.forumID ?? 1,
-                                 replyTarget: context.target) {
+                                 replyTarget: context.target, onPosted: {
                     Task { await reading.refresh(token: reader.refreshToken, reveal: context.target?.floor) }
-                }
+                }, onNotice: { message in
+                    pendingReplyNotice = message
+                })
             }
             .sheet(isPresented: $showDonateSheet) {
                 NativeDonateSheet(topicID: post.id, topicTitle: detail?.title ?? post.title)

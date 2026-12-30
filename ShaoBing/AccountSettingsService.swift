@@ -352,13 +352,38 @@ enum AccountSettingsService {
     static func postReply(topicID: Int, csrf: String, body: String) async throws -> (Bool, String) {
         let enc = NativeFormEncoding.formURLEncoded([("_csrf", csrf), ("topic_id", "\(topicID)"), ("body", body)])
         let (data, location, status) = try await Community.post(Community.url("/reply_edit"), contentType: enc.contentType, body: enc.body, referer: Community.url("/topic/\(topicID)"))
+        return replyResult(data, location: location, status: status, topicID: topicID)
+    }
+
+    static func replyResult(_ data: Data, location: URL, status: Int, topicID: Int) -> (Bool, String) {
         let result = NativeHTML.submitResult(data, status: status, defaultSuccess: "回复已发布", defaultFailure: "回复失败（HTTP \(status)）")
         if result.0 || location.path != "/topic/\(topicID)" || !(200..<300).contains(status) { return result }
-        guard NativeHTML.flashMessage(in: data).isEmpty, NativeHTML.feedbackMessage(in: data).message.isEmpty,
-              let page = try? Community.parseTopic(data, at: location, requestedPage: 1),
-              let anchor = location.fragment, !anchor.isEmpty,
-              page.replies.contains(where: { anchor == "reply-\($0.id)" || anchor == "post-\($0.id)" }) else { return result }
-        return (true, "回复已发布")
+        let flash = NativeHTML.flashMessage(in: data)
+        let feedback = NativeHTML.feedbackMessage(in: data)
+        let secondary = !flash.isEmpty ? flash : feedback.message
+        if let anchor = location.fragment?.lowercased(), !anchor.isEmpty,
+           let page = try? Community.parseTopic(data, at: location, requestedPage: 1) {
+            let matched = page.replies.contains { reply in
+                anchor == "reply-\(reply.id)" ||
+                anchor == "reply_\(reply.id)" ||
+                anchor == "reply\(reply.id)" ||
+                anchor == "replyid-\(reply.id)" ||
+                anchor == "replyid_\(reply.id)" ||
+                anchor == "replyid\(reply.id)" ||
+                anchor == "post-\(reply.id)" ||
+                anchor == "post_\(reply.id)" ||
+                anchor == "post\(reply.id)"
+            }
+            if matched {
+                return (true, secondary.isEmpty ? "回复已发布" : "回复已发布（\(secondary)）")
+            }
+        }
+        let isRedPacketFlash = flash.contains("红包") &&
+            (flash.contains("不能领取自己的红包") || flash.contains("已领取") || flash.contains("已领完"))
+        if isRedPacketFlash {
+            return (true, "回复已发布（\(flash)）")
+        }
+        return result
     }
 
     static func toggleFavorite(topicID: Int, csrf: String) async throws -> (Bool, String) {

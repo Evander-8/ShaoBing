@@ -36,4 +36,61 @@ final class ActionTests: XCTestCase {
         XCTAssertFalse(NativeHTML.submitResult(ok, status: 401, defaultSuccess: "完成").0)
         XCTAssertFalse(NativeHTML.submitResult(Data(#"{"ok":false}"#.utf8), status: 200, defaultSuccess: "完成").0)
     }
+
+    func testReplyOutcomeWithRedPacketNotice() {
+        let topicWithReplyAndAlert = Data("""
+        <h1 class='post-content-title'>测试</h1>
+        <div class='alert'>发帖人不能领取自己的红包。</div>
+        <ul class='topic-post-list'>
+          <li class='post-item' id='post-10'></li>
+          <li class='post-item' id='post-71' data-floor='36'><a class='post-author'>甲</a></li>
+        </ul>
+        """.utf8)
+        let topicWithFlash = Data("""
+        <h1 class='post-content-title'>测试</h1>
+        <script>window.__pageFlash = "发帖人不能领取自己的红包。";</script>
+        <ul class='topic-post-list'>
+          <li class='post-item' id='post-10'></li>
+        </ul>
+        """.utf8)
+        let topicWithError = Data("""
+        <h1 class='post-content-title'>测试</h1>
+        <div class='flash-error'>回复过于频繁</div>
+        """.utf8)
+
+        let anchored = AccountSettingsService.replyResult(
+            topicWithReplyAndAlert,
+            location: Community.url("/topic/9#post-71"),
+            status: 200,
+            topicID: 9
+        )
+        XCTAssertTrue(anchored.0)
+        XCTAssertEqual(anchored.1, "回复已发布（发帖人不能领取自己的红包。）")
+
+        let flashed = AccountSettingsService.replyResult(
+            topicWithFlash,
+            location: Community.url("/topic/9"),
+            status: 200,
+            topicID: 9
+        )
+        XCTAssertTrue(flashed.0)
+        XCTAssertEqual(flashed.1, "回复已发布（发帖人不能领取自己的红包。）")
+
+        let staticAlertOnly = AccountSettingsService.replyResult(
+            topicWithReplyAndAlert,
+            location: Community.url("/topic/9"),
+            status: 200,
+            topicID: 9
+        )
+        XCTAssertFalse(staticAlertOnly.0)
+
+        let errored = AccountSettingsService.replyResult(
+            topicWithError,
+            location: Community.url("/topic/9"),
+            status: 200,
+            topicID: 9
+        )
+        XCTAssertFalse(errored.0)
+        XCTAssertEqual(errored.1, "回复过于频繁")
+    }
 }

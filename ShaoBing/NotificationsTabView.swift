@@ -300,7 +300,7 @@ private struct NotificationsInbox: View {
             let post = Post(id: id, title: link.title.isEmpty ? "话题" : link.title, author: "", forum: "")
             TopicDetailView(post: post, initialFloor: floor)
         case .reply(let topic, let id, let page):
-            NotificationReplyView(topicID: topic, replyID: id, page: page)
+            NotificationReplyView(topicID: topic, replyID: id, page: page, title: link.title)
         case .points:
             PointsCenterView(userID: userID)
         case .titles(let tab):
@@ -383,22 +383,31 @@ private struct NotificationReplyView: View {
     let topicID: Int
     let replyID: Int
     let page: Int
-    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @State private var resolved = false
     @State private var floor: Int?
+    @State private var hintPage: Int?
 
     var body: some View {
-        if let floor {
-            let post = Post(id: topicID, title: "话题", author: "", forum: "", pageCount: page)
+        if resolved {
+            let post = Post(id: topicID, title: title.isEmpty ? "话题" : title, author: "", forum: "", pageCount: hintPage ?? page)
             TopicDetailView(post: post, initialFloor: floor)
         } else {
             ProgressView("正在定位回复…")
                 .task {
                     let url = Community.url("/topic/\(topicID)?p=\(page)&replyid=\(replyID)")
-                    if let (data, location) = try? await Community.loadHTML(url), location.path == url.path,
-                       let value = NotificationTarget.replyFloor(in: data, replyID: replyID), !Task.isCancelled {
-                        floor = value
-                    } else if !Task.isCancelled {
-                        dismiss()
+                    if let (data, location) = try? await Community.loadHTML(url), location.path == url.path {
+                        if let value = NotificationTarget.replyFloor(in: data, replyID: replyID) {
+                            floor = value
+                        }
+                        if let comps = URLComponents(url: location, resolvingAgainstBaseURL: false),
+                           let p = comps.queryItems?.first(where: { $0.name == "p" })?.value.flatMap(Int.init),
+                           p > 0 {
+                            hintPage = p
+                        }
+                    }
+                    if !Task.isCancelled {
+                        resolved = true
                     }
                 }
         }
