@@ -63,7 +63,6 @@ struct ProfileSettingsPage: Equatable {
 }
 
 struct TopicActionTokens: Equatable {
-    let replyCSRF: String
     let favoriteCSRF: String
     let donateCSRF: String
     let donateRequestKey: String
@@ -334,9 +333,8 @@ enum AccountSettingsService {
     static func loadTopicActions(topicID: Int) async throws -> TopicActionTokens {
         let (tData, location) = try await Community.loadHTML(Community.url("/topic/\(topicID)"))
         guard location.path == "/topic/\(topicID)" else { throw URLError(.cannotParseResponse) }
-        let replyHidden = NativeHTML.hiddenFields(in: tData, formXPath: "//form[@action='/reply_edit']")
         let favHidden = NativeHTML.hiddenFields(in: tData, formXPath: "//form[@action='/topic_favorite']")
-        return TopicActionTokens(replyCSRF: replyHidden["_csrf"] ?? "", favoriteCSRF: favHidden["_csrf"] ?? "", donateCSRF: "", donateRequestKey: "")
+        return TopicActionTokens(favoriteCSRF: favHidden["_csrf"] ?? "", donateCSRF: "", donateRequestKey: "")
     }
 
     static func donationTokens(topicID: Int) async throws -> TopicActionTokens {
@@ -346,16 +344,29 @@ enum AccountSettingsService {
               let csrf = fields["_csrf"], !csrf.isEmpty, let key = fields["request_key"], !key.isEmpty else {
             throw URLError(.cannotParseResponse)
         }
-        return TopicActionTokens(replyCSRF: "", favoriteCSRF: "", donateCSRF: csrf, donateRequestKey: key)
+        return TopicActionTokens(favoriteCSRF: "", donateCSRF: csrf, donateRequestKey: key)
     }
 
-    static func postReply(topicID: Int, csrf: String, body: String) async throws -> (Bool, String) {
-        let enc = NativeFormEncoding.formURLEncoded([("_csrf", csrf), ("topic_id", "\(topicID)"), ("body", body)])
-        let (data, location, status) = try await Community.post(Community.url("/reply_edit"), contentType: enc.contentType, body: enc.body, referer: Community.url("/topic/\(topicID)"))
-        return replyResult(data, location: location, status: status, topicID: topicID)
+    static func loadReplyForm(topicID: Int) async throws -> ReplyForm? {
+        let (data, location) = try await Community.loadHTML(Community.url("/topic/\(topicID)"))
+        guard location.path == "/topic/\(topicID)" else { return nil }
+        return ReplyForm.parse(data, topicID: topicID)
     }
 
-    static func replyResult(_ data: Data, location: URL, status: Int, topicID: Int) -> (Bool, String) {
+    static func replyResult(_ data: Data, location: URL, status: Int, topicID: Int) -> ReplyRequest.Outcome {
+        if location.path == ReplyRequest.paidPath {
+            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let ok = NativeHTML.parseOKFlag(json["ok"]), !ok || (200..<300).contains(status) else {
+                return ReplyRequest.uncertain
+            }
+            let result = NativeHTML.submitResult(data, status: status, defaultSuccess: "回复已发布", defaultFailure: "聚宝盆回复未提交")
+            return (result.0, result.1, false)
+        }
+        let result = ordinaryReplyResult(data, location: location, status: status, topicID: topicID)
+        return (result.0, result.1, false)
+    }
+
+    private static func ordinaryReplyResult(_ data: Data, location: URL, status: Int, topicID: Int) -> (Bool, String) {
         let result = NativeHTML.submitResult(data, status: status, defaultSuccess: "回复已发布", defaultFailure: "回复失败（HTTP \(status)）")
         if result.0 || location.path != "/topic/\(topicID)" || !(200..<300).contains(status) { return result }
         let flash = NativeHTML.flashMessage(in: data)

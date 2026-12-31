@@ -120,6 +120,11 @@ enum ContentBlock: Identifiable, Hashable {
 }
 
 struct TopicReply: Identifiable, Hashable {
+    struct Reward: Hashable {
+        let points: Int
+        let detail: String
+    }
+
     let id: Int
     let floor: Int
     let parentFloor: Int?
@@ -130,6 +135,7 @@ struct TopicReply: Identifiable, Hashable {
     let time: String
     let blocks: [ContentBlock]
     let likes: Int
+    var reward: Reward? = nil
     var editURL: URL? = nil
     var deleteForm: DeleteActionForm? = nil
     var likeAction: ReplyLikeAction? = nil
@@ -159,6 +165,7 @@ struct TopicDetail {
     let nextPage: URL?
     var editURL: URL? = nil
     var deleteForm: DeleteActionForm? = nil
+    var activities: [TopicActivity] = []
 }
 
 struct AccountProfile: Equatable {
@@ -1084,7 +1091,7 @@ enum Community {
             let badge = text(".//span[starts-with(@class,'topic-badge ')]", on: row)
 
             var statusTags: [String] = []
-            let tagXPath = ".//div[contains(concat(' ',@class,' '),' post-title-row ')]//span[contains(@class,'status') or contains(@class,'poll-vote-badge') or contains(@class,'featured-badge') or contains(@class,'virtual-card-list-price')]"
+            let tagXPath = ".//div[contains(concat(' ',@class,' '),' post-title-row ')]//span[contains(@class,'status') or contains(@class,'poll-vote-badge') or contains(@class,'featured-badge') or contains(@class,'virtual-card-list-price') or contains(concat(' ',normalize-space(@class),' '),' jubaopen-title-badge ')]"
             let savedNode = context.pointee.node
             context.pointee.node = row
             if let tagObj = xmlXPathEvalExpression(tagXPath, context) {
@@ -1738,6 +1745,13 @@ enum Community {
                         ? stringValue(".//span[contains(@class,'like-count') or contains(@class,'reaction-count')]", on: li)
                         : donateLikes
                     let rLikes = Int(fallbackLikes.filter(\.isNumber)) ?? 0
+                    var reward: TopicReply.Reward?
+                    if let badge = NativeHTML.nodes(".//div[contains(concat(' ', normalize-space(@class), ' '), ' post-ops ')]/span[contains(@class,'red-packet-reply-reward')]", in: context, on: li).first,
+                       let points = Int(stringValue("./span[contains(@class,'red-packet-reply-points')]", on: badge)), points > 0 {
+                        let label = attr(badge, "aria-label")
+                        let detail = label.isEmpty ? stringValue("./span[contains(@class,'red-packet-reply-tooltip')]", on: badge) : label
+                        reward = TopicReply.Reward(points: points, detail: detail)
+                    }
                     var rBlocks: [ContentBlock] = []
                     let saved = context.pointee.node
                     context.pointee.node = li
@@ -1776,6 +1790,7 @@ enum Community {
                             time: rTime,
                             blocks: rBlocks,
                             likes: rLikes,
+                            reward: reward,
                             editURL: rEditURL,
                             deleteForm: rDeleteForm,
                             likeAction: rLikeAction
@@ -1850,7 +1865,8 @@ enum Community {
             totalPages: max(1, totalPages),
             nextPage: nextPage.flatMap { isInternal($0) ? $0 : nil },
             editURL: topicEditURL,
-            deleteForm: topicDeleteForm
+            deleteForm: topicDeleteForm,
+            activities: firstEntryNode.map { TopicActivity.parse(in: context, post: $0, topicID: topicID, text: stringValue) } ?? []
         )
     }
 

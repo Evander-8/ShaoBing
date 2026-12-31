@@ -60,10 +60,15 @@ struct ReadingReplyRow: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(reply.time).font(.caption).foregroundStyle(.secondary)
-                    Text("#\(reply.floor)")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .monospacedDigit()
+                    HStack(spacing: 6) {
+                        if let reward = reply.reward {
+                            ReplyRewardBadge(reward: reward)
+                        }
+                        Text("#\(reply.floor)")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                    }
                 }
             }
 
@@ -143,6 +148,36 @@ struct ReadingReplyRow: View {
                 Button(isLiked ? "取消点赞" : "点赞", systemImage: isLiked ? "heart.slash" : "heart", action: onLike)
             }
             actions
+        }
+    }
+}
+
+private struct ReplyRewardBadge: View {
+    let reward: TopicReply.Reward
+    @State private var showingDetail = false
+
+    var body: some View {
+        Button { showingDetail = true } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "gift")
+                Text("+\(reward.points)").monospacedDigit()
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.red)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.red.opacity(0.08), in: Capsule())
+            .overlay(Capsule().stroke(.red.opacity(0.22)))
+            .frame(minHeight: 24)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("红包到账 \(reward.points) 积分")
+        .alert("红包明细", isPresented: $showingDetail) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text(reward.detail.isEmpty ? "到账 \(reward.points) 积分" : reward.detail)
         }
     }
 }

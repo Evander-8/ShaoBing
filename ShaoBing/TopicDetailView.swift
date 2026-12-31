@@ -266,6 +266,17 @@ private struct TopicReaderView: View {
                         .foregroundStyle(.tertiary)
                 }
 
+                ForEach(detail.activities.indices, id: \.self) { index in
+                    TopicActivityView(card: detail.activities[index], topicID: detail.id, verify: {
+                        if reader.account.userID == nil {
+                            reader.openWeb(Community.url("/login?redirect=/topic/\(post.id)"), post: post)
+                        } else {
+                            activeReply = ReplySheetContext(target: nil)
+                        }
+                    }, vote: submitVote)
+                    .disabled(reading.busy)
+                }
+
                 HStack(spacing: 16) {
                     Button {
                         if reader.account.userID == nil {
@@ -624,6 +635,22 @@ private extension TopicReaderView {
             guard currentAccount else { return }
             do { try await action() }
             catch { if currentAccount { reading.notice = Community.friendlyError(error) } }
+        }
+    }
+
+    func submitVote(_ ballot: TopicBallot, selection: Set<String>, reason: String) {
+        guard ballot.topicID == post.id, detail?.activities.contains(where: { $0.ballot == ballot }) == true else { return }
+        submit {
+            let message: String
+            do {
+                message = try await ballot.submit(selection: selection, reason: reason)
+            } catch {
+                if Task.isCancelled { return }
+                message = "投票响应中断，请核对投票状态，避免重复提交。"
+            }
+            guard currentAccount else { return }
+            await reading.refresh(token: reader.refreshToken)
+            if currentAccount, reading.notice == nil { reading.notice = message }
         }
     }
 

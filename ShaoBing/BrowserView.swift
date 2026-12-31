@@ -2,8 +2,18 @@ import SwiftUI
 import WebKit
 import Combine
 
+struct WebReply: Identifiable {
+    let id = UUID()
+    let topicID: Int
+    let userID: Int
+    let body: String
+    var url: URL { Community.url("/topic/\(topicID)#reply") }
+}
+
 struct BrowserView: View {
     let destination: Destination
+    var reply: WebReply? = nil
+    var onReplySaved: (() -> Void)? = nil
     @Environment(Reader.self) private var reader
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -42,8 +52,13 @@ struct BrowserView: View {
                 }.accessibilityLabel("更多")
             }
             .labelStyle(.iconOnly).tint(.primary).padding(.horizontal, 7)
+            if let hint = session.replyHint {
+                Text(hint).font(.footnote).padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.biscuit.opacity(0.1))
+            }
             ZStack(alignment: .top) {
-                Website(session: session, initial: destination.url)
+                Website(session: session, initial: destination.url, reply: reply)
                 if session.failed {
                     ContentUnavailableView {
                         Label("页面加载失败", systemImage: "wifi.exclamationmark")
@@ -67,8 +82,14 @@ struct BrowserView: View {
         .onChange(of: session.loginCompleted) { _, completed in
             if completed { dismiss() }
         }
+        .onChange(of: session.replySaved) { _, saved in
+            guard saved, let reply, reader.account.userID == reply.userID else { return }
+            onReplySaved?()
+            dismiss()
+        }
         .onDisappear {
             session.resolve(false)
+            if session.replySaved && !session.visitedAuthentication { return }
             let checkAccount = session.visitedAuthentication
             Task { await reader.webClosed(checkAccount: checkAccount) }
         }
@@ -78,7 +99,9 @@ struct BrowserView: View {
 private struct Website: UIViewRepresentable {
     let session: WebSession
     let initial: URL
+    let reply: WebReply?
     func makeUIView(context: Context) -> WKWebView {
+        session.pendingReply = reply
         session.open(initial)
         return session.web
     }
@@ -108,6 +131,9 @@ private struct Website: UIViewRepresentable {
     @Published private(set) var loginCompleted = false
     private(set) var visitedAuthentication = false
     private var returnAfterLogin = false
+    var pendingReply: WebReply?
+    @Published private(set) var replyHint: String?
+    @Published private(set) var replySaved = false
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -136,6 +162,12 @@ private struct Website: UIViewRepresentable {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let url = webView.url, Community.isInternal(url) else { return }
         if url.path == "/login" { visitedAuthentication = true }
+        if let reply = pendingReply {
+            if url.path == reply.url.path, !visitedAuthentication {
+                pendingReply = nil
+                prepareReply(reply)
+            }
+        }
         guard returnAfterLogin else { return }
         let check = """
         location.origin === 'https://linux.sb' &&
@@ -146,6 +178,40 @@ private struct Website: UIViewRepresentable {
             guard let self, self.returnAfterLogin, self.web.url == url,
                   case .success(let value) = result, value as? Bool == true else { return }
             self.loginCompleted = true
+        }
+    }
+
+    private func prepareReply(_ reply: WebReply) {
+        replyHint = "请核对回复内容，点击「开始验证」，通过后点「回复」。"
+        let script = """
+        const account = document.querySelector('aside .user-header-info a.user-name');
+        if (location.origin !== 'https://linux.sb' || location.pathname !== '/topic/' + topicID ||
+            account?.getAttribute('href') !== '/user/' + userID) return 'account';
+        const forms = document.querySelectorAll('#reply form[action="/reply_edit"]');
+        const form = forms[0];
+        if (forms.length !== 1 || form.elements.namedItem('topic_id')?.value !== topicID) return 'form';
+        const editor = form.querySelector('textarea[name="body"]:enabled');
+        if (!editor || editor.readOnly) return 'form';
+        if (editor.value.trim() && editor.value !== draft) return 'conflict';
+        form.scrollIntoView({block: 'center'});
+        editor.value = draft;
+        editor.dispatchEvent(new Event('input', {bubbles: true}));
+        return new Promise(resolve => {
+            document.addEventListener('bbs1:reply-saved', event => {
+                if (event.detail?.form === form) resolve('saved');
+            });
+        });
+        """
+        let arguments = ["topicID": String(reply.topicID), "userID": String(reply.userID), "draft": reply.body]
+        web.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { [weak self] result in
+            guard let self, !self.visitedAuthentication, let url = self.web.url,
+                  Community.isInternal(url), url.path == reply.url.path else { return }
+            switch try? result.get() as? String {
+            case "saved": self.replySaved = true
+            case "account": self.replyHint = "请检查社区登录账号。原回复已保留在编辑器中。"
+            case "conflict": self.replyHint = "网页已有另一份回复，原草稿仍在 App 编辑器中。请核对后再提交。"
+            default: self.replyHint = "请核对页面中的回复状态。关闭后可返回原草稿。"
+            }
         }
     }
 

@@ -354,8 +354,17 @@ struct PostRow: View {
                         .lineSpacing(density == .comfortable ? 3 : 2)
                         .lineLimit(post.isPinned ? 1 : density.maxTitleLines)
                         .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if post.statusTags.contains("聚宝盆") {
+                        Text("聚宝盆")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Color(red: 0.45, green: 0.24, blue: 0.92), in: Capsule())
+                            .fixedSize()
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 6) {
                     HStack(spacing: 3) {
@@ -369,7 +378,7 @@ struct PostRow: View {
                     if post.isPromotion {
                         StatusChip(text: "推广", color: .orange)
                     }
-                    ForEach(post.statusTags.prefix(density.maxStatusTags), id: \.self) { tag in
+                    ForEach(post.statusTags.filter { $0 != "聚宝盆" }.prefix(density.maxStatusTags), id: \.self) { tag in
                         StatusChip(text: tag, color: tagColor(tag))
                     }
 
